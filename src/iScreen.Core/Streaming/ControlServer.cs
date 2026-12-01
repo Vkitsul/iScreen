@@ -129,6 +129,17 @@ public sealed class ControlServer : IDisposable
             Console.WriteLine($"video -> {ep}");
             _current?.Session?.RequestKeyframe();
         };
+        // A client found us through discovery: worth a log line (once a minute per address) when the
+        // connection that follows doesn't arrive.
+        var lastLogged = new Dictionary<IPAddress, long>(); // receive thread only
+        _sender.Discovered += ep =>
+        {
+            long now = Environment.TickCount64;
+            if (lastLogged.TryGetValue(ep.Address, out long then) && now - then < 60_000) return;
+            if (lastLogged.Count > 256) lastLogged.Clear();
+            lastLogged[ep.Address] = now;
+            Console.WriteLine($"{ep.Address}: looked for iScreen PCs, answered as {_sender.DiscoveryName}");
+        };
 
         var listener = new TcpListener(_bindAddress, Protocol.ControlPort);
         listener.Start();

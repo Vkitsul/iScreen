@@ -112,6 +112,20 @@ Modalità `420`: frame NV12 W×H standard (croma media 2×2, centrata), per il m
 **UDP 52701** (video). Il client, dopo `SessionInfo`, manda ogni 500 ms un `Register`
 (`u8 0x80` · `u32 sessionId`) dalla sua porta UDP: l'host impara l'endpoint e risponde con un IDR.
 
+**Ricerca del PC in rete** (stessa porta UDP 52701, già aperta nel firewall). L'IP del PC viene dal
+DHCP del router e cambia (il 18/11 da .57 a .59), quindi prima di collegarsi il client manda in
+broadcast (`255.255.255.255` e il broadcast di ogni rete, es. `192.168.1.255`, più l'indirizzo
+salvato) una richiesta `u8 0x82` · `"iScreen"` (7 byte ASCII), tre volte in 0,7 s. Ogni host
+risponde dalla porta 52701 con `u8 0x83` · `"iScreen"` · `u16 version` · `u16 controlPort` · `u8 n` ·
+`n` byte nome del PC (UTF-8, `Environment.MachineName`); l'indirizzo del PC è il mittente della
+risposta. Il client si ferma 150 ms dopo la prima risposta. Scelta: il PC all'indirizzo scritto se
+risponde; altrimenti quello con il nome dell'ultimo collegamento; altrimenti l'unico che risponde
+(solo se non si conosce ancora un nome o il campo è vuoto). Se nessuno risponde usa l'indirizzo
+scritto (reti senza broadcast, VPN). L'host risponde al massimo 20 volte al secondo e scrive nel log
+`<ip>: looked for iScreen PCs` (una volta al minuto per indirizzo): se il Mac non si collega e
+quella riga manca, la richiesta non arriva al PC. Prova: `iscreen-host discover [--to IP]` e
+`discover --selftest` (risposta su una porta di loopback propria).
+
 Pacchetto video, protocollo **v2** (header 28 byte + uno shard da 1372 byte):
 
 | offset | campo | tipo |

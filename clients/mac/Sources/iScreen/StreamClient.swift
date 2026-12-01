@@ -4,6 +4,8 @@ import Network
 
 struct ConnectSettings: Codable {
     var host = ""
+    /// Name of the PC we last connected to (from discovery): finds it again at a new address.
+    var pcName = ""
     var pin = ""
     var use444 = true
     var bitrateMbps = 80
@@ -29,6 +31,7 @@ struct ConnectSettings: Codable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = ConnectSettings()
         host = try c.decodeIfPresent(String.self, forKey: .host) ?? d.host
+        pcName = try c.decodeIfPresent(String.self, forKey: .pcName) ?? d.pcName
         pin = try c.decodeIfPresent(String.self, forKey: .pin) ?? d.pin
         use444 = try c.decodeIfPresent(Bool.self, forKey: .use444) ?? d.use444
         bitrateMbps = try c.decodeIfPresent(Int.self, forKey: .bitrateMbps) ?? d.bitrateMbps
@@ -125,7 +128,10 @@ final class StreamClient {
         conn.stateUpdateHandler = { [weak self] state in
             switch state {
             case .ready: self?.receiveMessage()
-            case .waiting(let error): self?.close("PC non raggiungibile (\(error.localizedDescription)). È avviato `iscreen-host serve`? Il firewall di Windows lo consente?")
+            case .waiting(let error):
+                guard let self else { return }
+                self.close("PC non raggiungibile all'indirizzo \(self.settings.host) (\(error.localizedDescription)). "
+                    + "Controlla che il PC sia acceso con iScreen avviato e collegato alla stessa rete del Mac.")
             case .failed(let error): self?.close("Connessione fallita: \(error.localizedDescription)")
             default: break
             }
@@ -210,7 +216,7 @@ final class StreamClient {
                     | (settings.shareClipboard ? Proto.helloClipboard : 0)))
 
         case .reject:
-            close("PIN errato: controlla il PIN mostrato da iscreen-host sul PC")
+            close("PIN errato: controlla il PIN nel menu dell'icona di iScreen sul PC")
 
         case .sessionInfo:
             guard let newInfo = SessionInfo(payload: payload) else {

@@ -24,6 +24,8 @@ public static class Protocol
     public const byte HelloMatchResolution = 1, HelloAudio = 2, HelloClipboard = 4;
     public const byte UdpRegister = 0x80;
     public const byte UdpNack = 0x81;
+    /// <summary>LAN discovery on the video port (see Discovery): probe from a client, answer from the host.</summary>
+    public const byte UdpDiscover = 0x82, UdpDiscoverAnswer = 0x83;
 
     public const byte FlagKeyframe = 1;
 

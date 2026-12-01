@@ -16,6 +16,10 @@ enum Proto {
     static let maxClipboardBytes = 8 * 1024 * 1024
     static let udpRegister: UInt8 = 0x80
     static let udpNack: UInt8 = 0x81
+    static let videoPort: UInt16 = 52701
+    /// LAN discovery on the video port (Discovery.swift): probe from us, answer from the PC.
+    static let udpDiscover: UInt8 = 0x82
+    static let udpDiscoverAnswer: UInt8 = 0x83
     static let flagKeyframe: UInt8 = 1
 
     static func pinMac(pin: String, nonce: [UInt8]) -> [UInt8] {

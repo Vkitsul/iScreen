@@ -44,7 +44,8 @@ un'icona a forma di monitor vicino all'orologio (blu = in attesa, verde = Mac co
   riavvia il PC.
 
 Riga di comando (solo per diagnostica; non insieme all'app, usano la stessa porta):
-`dist\iScreen\iscreen-host.exe list | serve --monitor 1 | selftest | testclient`. In `serve`, scrivere
+`dist\iScreen\iscreen-host.exe list | serve --monitor 1 | selftest | testclient | discover`
+(`discover` cerca i PC con iScreen in rete come fa il Mac). In `serve`, scrivere
 il numero di un monitor + Invio cambia lo schermo trasmesso.
 
 ## 2. Sul Mac (macOS 13+)
@@ -56,8 +57,12 @@ cd iScreen/clients/mac            # copia qui la cartella clients/mac dal PC
 open build/iScreen.app
 ```
 
-Inserisci **PC Windows** = `192.168.1.57` (IP Ethernet del PC) e il **PIN**. Al primo collegamento
-macOS chiede il permesso "Rete locale": va concesso.
+Inserisci il **PIN** (è nel menu dell'icona di iScreen sul PC) e premi **Connetti**: il Mac **trova
+il PC da solo** nella rete di casa e ne mostra il nome sotto il campo *PC Windows*. Quindi funziona
+anche quando il router assegna al PC un indirizzo nuovo (il 18/11 è passato da 192.168.1.57 a .59 e
+il Mac non si collegava più). Il campo *PC Windows* può restare vuoto; un indirizzo scritto a mano
+serve solo se il PC è su un'altra rete (es. VPN); se il PC che il Mac conosce risponde a un altro
+indirizzo, il campo si aggiorna da sé. Al primo collegamento macOS chiede il permesso "Rete locale": va concesso.
 
 Se `swift build` dà errori, incollameli: il client non è ancora mai stato compilato.
 

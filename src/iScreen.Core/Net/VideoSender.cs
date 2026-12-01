@@ -79,6 +79,15 @@ public sealed class VideoSender : IDisposable
     /// <summary>Raised when a client registers (or moves to a new endpoint): send it a keyframe.</summary>
     public event Action<IPEndPoint>? ClientRegistered;
 
+    /// <summary>Name given to clients that look for PCs on the LAN (Discovery).</summary>
+    public string DiscoveryName { get; init; } = Environment.MachineName;
+
+    /// <summary>Raised on the receive thread after answering a discovery probe.</summary>
+    public event Action<IPEndPoint>? Discovered;
+    byte[]? _probeAnswer;
+    long _probeWindowMs;
+    int _probeAnswers;
+
     public void ResetClient()
     {
         _client = null;
@@ -218,6 +227,11 @@ public sealed class VideoSender : IDisposable
             catch (SocketException) { continue; }
             catch (ObjectDisposedException) { return; }
             if (n < 5) continue;
+            if (Discovery.IsProbe(buffer.AsSpan(0, n)))
+            {
+                AnswerProbe(from);
+                continue;
+            }
             uint session = BinaryPrimitives.ReadUInt32LittleEndian(buffer.AsSpan(1));
             if (session != SessionId || SessionId == 0) continue;
 
@@ -239,6 +253,25 @@ public sealed class VideoSender : IDisposable
                     break;
             }
         }
+    }
+
+    /// <summary>
+    /// A client on the LAN looks for iScreen PCs: tell it our name (the reply's source is our address).
+    /// At most 20 answers a second, so the port is no use as a traffic amplifier.
+    /// </summary>
+    void AnswerProbe(SocketAddress from)
+    {
+        long now = Environment.TickCount64;
+        if (now - _probeWindowMs > 1000)
+        {
+            _probeWindowMs = now;
+            _probeAnswers = 0;
+        }
+        if (++_probeAnswers > 20) return;
+        _probeAnswer ??= Discovery.Answer(DiscoveryName);
+        try { _socket.SendTo(_probeAnswer, SocketFlags.None, from); }
+        catch (SocketException) { return; }
+        Discovered?.Invoke((IPEndPoint)new IPEndPoint(IPAddress.Any, 0).Create(from));
     }
 
     /// <summary>
